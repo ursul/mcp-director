@@ -1,0 +1,99 @@
+{
+  "schemaVersion": "1.0",
+  "servers": [
+    {
+      "id": "filesystem",
+      "name": "Filesystem",
+      "description": "Access local files and directories.",
+      "category": "filesystem",
+      "tags": [
+        "local",
+        "files"
+      ],
+      "status": "stable",
+      "connections": [
+        {
+          "id": "npx",
+          "displayName": "Subprocess (npx)",
+          "transport": "subprocess",
+          "command": "npx",
+          "args": [
+            "-y",
+            "@modelcontextprotocol/server-filesystem",
+            "/path"
+          ],
+          "params": [
+            {
+              "id": "rootPath",
+              "label": "Root path",
+              "description": "Directory to expose to the server.",
+              "type": "string",
+              "required": true,
+              "target": {
+                "pointer": "/args/2"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "github",
+      "name": "GitHub",
+      "description": "Interact with GitHub repositories and issues.",
+      "category": "dev",
+      "tags": [
+        "git",
+        "github"
+      ],
+      "status": "stable",
+      "connections": [
+        {
+          "id": "npx",
+          "displayName": "Subprocess (npx)",
+          "transport": "subprocess",
+          "command": "npx",
+          "args": [
+            "-y",
+            "@modelcontextprotocol/server-github"
+          ],
+          "env": {
+            "GITHUB_TOKEN": ""
+          },
+          "params": [
+            {
+              "id": "githubToken",
+              "label": "GitHub token",
+              "description": "Personal access token for GitHub API.",
+              "type": "string",
+              "required": true,
+              "sensitive": true,
+              "target": {
+                "pointer": "/env/GITHUB_TOKEN"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "example-http",
+      "name": "Example HTTP MCP",
+      "description": "Example HTTP/SSE MCP server (replace URL before use).",
+      "category": "example",
+      "tags": [
+        "http",
+        "example"
+      ],
+      "status": "experimental",
+      "connections": [
+        {
+          "id": "http",
+          "displayName": "HTTP (SSE)",
+          "transport": "http",
+          "url": "https://example.com/mcp"
+        }
+      ]
+    }
+  ]
+}

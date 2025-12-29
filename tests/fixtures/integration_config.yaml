@@ -1,0 +1,14 @@
+version: "1.0"
+settings:
+  log_level: "info"
+  namespace_strategy: "prefix"
+  http:
+    enabled: false
+    port: 0
+  stdio:
+    enabled: true
+servers:
+  mock:
+    transport: "subprocess"
+    command: "node"
+    args: ["tests/fixtures/mock_server.js"]

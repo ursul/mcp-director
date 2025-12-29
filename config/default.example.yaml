@@ -1,0 +1,138 @@
+version: '1.0'
+settings:
+  log_level: info
+  namespace_strategy: prefix
+  protocol_version: "2025-11-25"
+  default_project: null
+  http:
+    enabled: true
+    host: 127.0.0.1
+    port: 3000
+    allowed_origins:
+    - http://localhost:3000
+    - http://127.0.0.1:3000
+    allowed_methods:
+    - GET
+    - POST
+    - DELETE
+    - OPTIONS
+    allowed_headers:
+    - Authorization
+    - Content-Type
+    - Accept
+    - X-CSRF-Token
+    localhost_only: true
+    rate_limit:
+      requests_per_minute: 600
+    max_body_bytes: 1048576
+  tasks:
+    completed_task_ttl_secs: 3600
+  stdio:
+    enabled: true
+  web:
+    enabled: true
+  auth:
+    enabled: false
+    username: admin
+    # Note: password_hash is empty by default.
+    # Enable auth via the web UI or API: POST /api/auth/enable
+  disabled_tools: []
+
+# Example servers configuration
+# Uncomment and modify the servers you want to use
+servers:
+  # Filesystem server - provides file read/write access
+  filesystem:
+    transport: subprocess
+    command: npx
+    args:
+    - "-y"
+    - "@modelcontextprotocol/server-filesystem"
+    - "/tmp"  # Change to your desired directory
+    url: null
+    env: {}
+    headers: {}
+
+  # Memory/scratch server - for temporary storage
+  # memory:
+  #   transport: subprocess
+  #   command: npx
+  #   args:
+  #   - "-y"
+  #   - "@modelcontextprotocol/server-memory"
+
+  # Example HTTP/SSE backend
+  # remote-api:
+  #   transport: http
+  #   url: https://api.example.com/sse
+  #   headers:
+  #     Authorization: "Bearer ${API_TOKEN}"
+
+# Projects group servers for different use cases
+projects:
+  # Development project with filesystem access
+  dev:
+    servers:
+    - filesystem
+    overrides: {}
+
+  # Example project with custom environment
+  # custom:
+  #   servers:
+  #   - filesystem
+  #   - memory
+  #   overrides:
+  #     filesystem:
+  #       env:
+  #         DEBUG: "true"
+  #       args:
+  #       - "-y"
+  #       - "@modelcontextprotocol/server-filesystem"
+  #       - "/home/user/projects"
+
+# Profiles control access and limits for clients
+profiles:
+  # Default profile - allows all tools
+  default:
+    tools_whitelist:
+    - '*'
+    tools_blacklist: []
+    log_requests: false
+    rate_limit:
+      requests_per_minute: 60
+    time_restriction: null
+    allowed_projects: []
+    allow_all_servers: true
+
+  # Restricted profile - blocks dangerous operations
+  restricted:
+    tools_whitelist: []
+    tools_blacklist:
+    - "*/write_*"
+    - "*/delete_*"
+    - "*/create_*"
+    log_requests: true
+    rate_limit:
+      requests_per_minute: 30
+    time_restriction: null
+    allowed_projects: []
+    allow_all_servers: true
+    # Uncomment to require authentication for this profile
+    # auth:
+    #   enabled: true
+    #   token: "replace-with-secure-token"
+
+  # Time-restricted profile - only during work hours
+  # work-hours:
+  #   tools_whitelist:
+  #   - '*'
+  #   tools_blacklist: []
+  #   log_requests: false
+  #   rate_limit:
+  #     requests_per_minute: 60
+  #   time_restriction:
+  #     allowed_days: [1, 2, 3, 4, 5]  # Monday to Friday
+  #     start_hour: 9
+  #     end_hour: 18
+  #   allowed_projects: []
+  #   allow_all_servers: true

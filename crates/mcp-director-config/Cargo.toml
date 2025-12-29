@@ -1,0 +1,20 @@
+[package]
+name = "mcp-director-config"
+version = "1.0.0"
+edition = "2021"
+
+[dependencies]
+serde.workspace = true
+serde_yaml.workspace = true
+tokio.workspace = true
+mcp-director-shared.workspace = true
+mcp-director-protocol.workspace = true
+sqlx.workspace = true
+anyhow.workspace = true
+tracing.workspace = true
+notify.workspace = true
+uuid = { workspace = true, features = ["v4"] }
+regex = "1.10"
+
+[dev-dependencies]
+serde_json.workspace = true

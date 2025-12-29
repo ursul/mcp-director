@@ -1,0 +1,55 @@
+# Rust
+/target/
+**/*.rs.bk
+
+# Node.js
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+.env
+.env.*
+!.env.example
+
+# SvelteKit / Vite
+.svelte-kit/
+dist/
+/build/
+
+# VitePress
+/website/.vitepress/dist/
+/website/.vitepress/cache/
+
+# SQLite
+*.db
+*.db-journal
+*.db-shm
+*.db-wal
+
+# IDEs
+.idea/
+.junie/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# AI
+/.claude
+/.codex
+
+# Project-specific
+/config/default.yaml
+all_tests.log
+test_output.txt
+test_results.log
+tarpaulin-report.html
+tarpaulin-report.json
+/apps/mcp-director-web/test-results/
+/apps/mcp-director-web/build/
+/docs/mcp-specification
+/docs/todo

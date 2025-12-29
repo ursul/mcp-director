@@ -1,0 +1,17 @@
+version: "1.0"
+settings:
+  log_level: "info"
+  namespace_strategy: "prefix"
+  http:
+    enabled: true
+    host: "127.0.0.1"
+    port: 3000
+  stdio:
+    enabled: false
+  web:
+    enabled: false
+  auth:
+    enabled: false
+servers: {}
+projects: {}
+profiles: {}

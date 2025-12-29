@@ -1,0 +1,9 @@
+hello: "Hello"
+cli:
+  starting: "Starting MCP Director..."
+  backend_added: "Backend %{name} added to pool"
+  backend_unhealthy: "Backend %{name} is unhealthy"
+  shutdown: "Shutting down..."
+error:
+  not_found: "Resource not found: %{name}"
+  internal: "Internal server error"

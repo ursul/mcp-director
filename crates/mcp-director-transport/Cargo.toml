@@ -1,0 +1,33 @@
+[package]
+name = "mcp-director-transport"
+version = "1.0.0"
+edition = "2021"
+
+[dependencies]
+tokio.workspace = true
+axum.workspace = true
+tower-http.workspace = true
+futures.workspace = true
+tokio-stream.workspace = true
+serde_json.workspace = true
+serde.workspace = true
+reqwest.workspace = true
+mcp-director-protocol.workspace = true
+mcp-director-shared.workspace = true
+mcp-director-core.workspace = true
+mcp-director-config.workspace = true
+mcp-director-backends.workspace = true
+tracing.workspace = true
+url.workspace = true
+async-trait = "0.1"
+uuid = { version = "1.0", features = ["v4"] }
+bcrypt = "0.15"
+base64 = "0.22"
+sha2 = "0.10"
+subtle = "2.5"
+dashmap = "6.1"
+parking_lot.workspace = true
+
+[dev-dependencies]
+http-body-util = "0.1"
+tower = "0.5"

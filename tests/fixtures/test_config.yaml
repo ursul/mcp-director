@@ -1,0 +1,14 @@
+version: "1.0"
+settings:
+  log_level: "debug"
+  namespace_strategy: "prefix"
+  http:
+    enabled: false
+    port: 3001
+  stdio:
+    enabled: true
+servers:
+  mock:
+    transport: "subprocess"
+    command: "echo"
+    args: ["mock"]
