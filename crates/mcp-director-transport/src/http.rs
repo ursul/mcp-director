@@ -1784,9 +1784,9 @@ fn extract_protocol_version_header(headers: &HeaderMap) -> Option<String> {
         .filter(|value| !value.is_empty())
 }
 
-fn validate_protocol_version(headers: &HeaderMap) -> ResponseResult<String> {
+fn validate_protocol_version(headers: &HeaderMap) -> ResponseResult<Option<String>> {
     match extract_protocol_version_header(headers) {
-        Some(version) if is_supported_protocol_version(&version) => Ok(version),
+        Some(version) if is_supported_protocol_version(&version) => Ok(Some(version)),
         Some(version) => Err(Box::new(jsonrpc_error_response(
             StatusCode::BAD_REQUEST,
             Value::Null,
@@ -1794,8 +1794,8 @@ fn validate_protocol_version(headers: &HeaderMap) -> ResponseResult<String> {
             format!("Unsupported MCP-Protocol-Version {}", version),
         ))),
         None => {
-            warn!("Missing MCP-Protocol-Version header, using fallback");
-            Ok("2025-03-26".to_string())
+            warn!("Missing MCP-Protocol-Version header");
+            Ok(None)
         }
     }
 }
@@ -1895,16 +1895,25 @@ async fn mcp_post_handler(
                 format!("Unsupported protocol version {}", requested_version),
             );
         }
-        if header_version != requested_version {
-            return jsonrpc_error_response(
-                StatusCode::BAD_REQUEST,
-                request_id,
-                -32602,
-                format!(
-                    "MCP-Protocol-Version header mismatch ({} != {})",
-                    header_version, requested_version
-                ),
-            );
+        if let Some(header_version) = header_version.as_deref() {
+            if header_version != requested_version {
+                if header_version == "2025-03-26" {
+                    warn!(
+                        "MCP-Protocol-Version header {} does not match requested {}, using requested version",
+                        header_version, requested_version
+                    );
+                } else {
+                    return jsonrpc_error_response(
+                        StatusCode::BAD_REQUEST,
+                        request_id,
+                        -32602,
+                        format!(
+                            "MCP-Protocol-Version header mismatch ({} != {})",
+                            header_version, requested_version
+                        ),
+                    );
+                }
+            }
         }
         if let Some(session_version) = session_protocol_version.as_deref() {
             if session_version != requested_version {
@@ -1926,15 +1935,29 @@ async fn mcp_post_handler(
             }
         }
     } else if let Some(session_version) = session_protocol_version.as_deref() {
-        if header_version != session_version {
-            return jsonrpc_error_response(
-                StatusCode::BAD_REQUEST,
-                request_id,
-                -32602,
-                format!(
-                    "MCP-Protocol-Version header mismatch ({} != {})",
-                    header_version, session_version
-                ),
+        if let Some(header_version) = header_version.as_deref() {
+            if header_version != session_version {
+                if header_version == "2025-03-26" {
+                    warn!(
+                        "MCP-Protocol-Version header {} does not match session {}, using session version",
+                        header_version, session_version
+                    );
+                } else {
+                    return jsonrpc_error_response(
+                        StatusCode::BAD_REQUEST,
+                        request_id,
+                        -32602,
+                        format!(
+                            "MCP-Protocol-Version header mismatch ({} != {})",
+                            header_version, session_version
+                        ),
+                    );
+                }
+            }
+        } else {
+            warn!(
+                "Missing MCP-Protocol-Version header, using session protocolVersion {}",
+                session_version
             );
         }
     } else if session_context.is_some() && !is_notification && !is_response {
@@ -2148,6 +2171,123 @@ mod tests {
             Query(params),
             headers,
             Bytes::from(serde_json::to_vec(&request).unwrap()),
+        )
+        .await;
+        let body = response_json(res).await;
+        assert!(body.get("result").is_some());
+    }
+
+    #[tokio::test]
+    async fn test_mcp_post_handler_initialize_without_header() {
+        let ctx = setup_context().await;
+        let params = HashMap::new();
+        let request = json!({
+            "jsonrpc": "2.0",
+            "method": "initialize",
+            "id": 1,
+            "params": {
+                "protocolVersion": "2025-11-25",
+                "capabilities": {},
+                "clientInfo": {"name": "test", "version": "1.0"}
+            }
+        });
+
+        let res = mcp_post_handler(
+            State(ctx),
+            Query(params),
+            HeaderMap::new(),
+            Bytes::from(serde_json::to_vec(&request).unwrap()),
+        )
+        .await;
+        let body = response_json(res).await;
+        assert!(body.get("result").is_some());
+    }
+
+    #[tokio::test]
+    async fn test_mcp_post_handler_initialize_with_legacy_header_mismatch() {
+        let ctx = setup_context().await;
+        let params = HashMap::new();
+        let request = json!({
+            "jsonrpc": "2.0",
+            "method": "initialize",
+            "id": 1,
+            "params": {
+                "protocolVersion": "2025-06-18",
+                "capabilities": {},
+                "clientInfo": {"name": "test", "version": "1.0"}
+            }
+        });
+
+        let mut headers = HeaderMap::new();
+        headers.insert(
+            "MCP-Protocol-Version",
+            HeaderValue::from_static("2025-03-26"),
+        );
+        let res = mcp_post_handler(
+            State(ctx),
+            Query(params),
+            headers,
+            Bytes::from(serde_json::to_vec(&request).unwrap()),
+        )
+        .await;
+        let body = response_json(res).await;
+        assert!(body.get("result").is_some());
+    }
+
+    #[tokio::test]
+    async fn test_mcp_post_handler_session_with_legacy_header_mismatch() {
+        let ctx = setup_context().await;
+
+        // First, create a session via sse_handler
+        let params = HashMap::new();
+        let _sse_res = sse_handler(State(ctx.clone()), Query(params), HeaderMap::new())
+            .await
+            .unwrap();
+
+        let session_id = {
+            let sessions = ctx.sessions.read().await;
+            sessions.keys().next().unwrap().clone()
+        };
+
+        let mut params = HashMap::new();
+        params.insert("sessionId".to_string(), session_id);
+        let request = json!({
+            "jsonrpc": "2.0",
+            "method": "initialize",
+            "id": 1,
+            "params": {
+                "protocolVersion": "2025-06-18",
+                "capabilities": {},
+                "clientInfo": {"name": "test", "version": "1.0"}
+            }
+        });
+
+        let mut headers = HeaderMap::new();
+        headers.insert(
+            "MCP-Protocol-Version",
+            HeaderValue::from_static("2025-03-26"),
+        );
+        let res = mcp_post_handler(
+            State(ctx.clone()),
+            Query(params.clone()),
+            headers.clone(),
+            Bytes::from(serde_json::to_vec(&request).unwrap()),
+        )
+        .await;
+        let body = response_json(res).await;
+        assert!(body.get("result").is_some());
+
+        let tools_request = json!({
+            "jsonrpc": "2.0",
+            "method": "tools/list",
+            "id": 2,
+            "params": {}
+        });
+        let res = mcp_post_handler(
+            State(ctx),
+            Query(params),
+            headers,
+            Bytes::from(serde_json::to_vec(&tools_request).unwrap()),
         )
         .await;
         let body = response_json(res).await;

@@ -9,7 +9,7 @@
 //!
 //! let strategy = NamespaceStrategy::Prefix;
 //! let full = strategy.format_name("server", "tool");
-//! assert_eq!(full, "server/tool");
+//! assert_eq!(full, "server__tool");
 //!
 //! let (server, tool) = strategy.parse_name(&full);
 //! assert_eq!(server.as_deref(), Some("server"));
