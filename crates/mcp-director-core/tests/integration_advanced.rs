@@ -34,8 +34,8 @@ async fn test_advanced_integration() {
     profiles.insert(
         "test-profile".to_string(),
         ProfileConfig {
-            tools_whitelist: vec!["mock/hello".to_string()],
-            tools_blacklist: vec!["mock/secret".to_string()],
+            tools_whitelist: vec!["mock__hello".to_string()],
+            tools_blacklist: vec!["mock__secret".to_string()],
             log_requests: true,
             rate_limit: None,
             time_restriction: None,
@@ -100,13 +100,13 @@ async fn test_advanced_integration() {
         ],
     );
 
-    // 6. Test ACL: Allow "mock/hello"
+    // 6. Test ACL: Allow "mock__hello"
     let req = json!({
         "jsonrpc": "2.0",
         "id": 1,
         "method": "tools/call",
         "params": {
-            "name": "mock/hello",
+            "name": "mock__hello",
             "arguments": {}
         }
     });
@@ -124,13 +124,13 @@ async fn test_advanced_integration() {
         "Hello from mock server!"
     );
 
-    // 7. Test ACL: Block "mock/secret" (in blacklist)
+    // 7. Test ACL: Block "mock__secret" (in blacklist)
     let req = json!({
         "jsonrpc": "2.0",
         "id": 2,
         "method": "tools/call",
         "params": {
-            "name": "mock/secret",
+            "name": "mock__secret",
             "arguments": {}
         }
     });
@@ -151,7 +151,7 @@ async fn test_advanced_integration() {
         "id": 3,
         "method": "tools/call",
         "params": {
-            "name": "mock/error",
+            "name": "mock__error",
             "arguments": {}
         }
     });
@@ -172,7 +172,7 @@ async fn test_advanced_integration() {
         "id": 4,
         "method": "tools/call",
         "params": {
-            "name": "mock/error",
+            "name": "mock__error",
             "arguments": {}
         }
     });

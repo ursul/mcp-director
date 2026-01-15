@@ -301,12 +301,12 @@ mod tests {
         registry.register_tools("test-server", vec![tool]);
         let tools = registry.list_tools();
         assert_eq!(tools.len(), 1);
-        assert_eq!(tools[0].name, "test-server/test-tool");
+        assert_eq!(tools[0].name, "test_server__test_tool");
 
-        let resolved = registry.resolve_tool("test-server/test-tool");
+        let resolved = registry.resolve_tool("test_server__test_tool");
         assert_eq!(
             resolved,
-            Some(("test-server".to_string(), "test-tool".to_string()))
+            Some(("test_server".to_string(), "test_tool".to_string()))
         );
     }
 
@@ -327,12 +327,12 @@ mod tests {
         registry.register_resources("test-server", vec![resource]);
         let resources = registry.list_resources();
         assert_eq!(resources.len(), 1);
-        assert_eq!(resources[0].uri, "test-server/test://resource");
+        assert_eq!(resources[0].uri, "test_server__test:_resource");
 
-        let resolved = registry.resolve_resource("test-server/test://resource");
+        let resolved = registry.resolve_resource("test_server__test:_resource");
         assert_eq!(
             resolved,
-            Some(("test-server".to_string(), "test://resource".to_string()))
+            Some(("test_server".to_string(), "test:_resource".to_string()))
         );
     }
 
@@ -352,12 +352,12 @@ mod tests {
         registry.register_prompts("test-server", vec![prompt]);
         let prompts = registry.list_prompts();
         assert_eq!(prompts.len(), 1);
-        assert_eq!(prompts[0].name, "test-server/test-prompt");
+        assert_eq!(prompts[0].name, "test_server__test_prompt");
 
-        let resolved = registry.resolve_prompt("test-server/test-prompt");
+        let resolved = registry.resolve_prompt("test_server__test_prompt");
         assert_eq!(
             resolved,
-            Some(("test-server".to_string(), "test-prompt".to_string()))
+            Some(("test_server".to_string(), "test_prompt".to_string()))
         );
     }
 
@@ -367,7 +367,7 @@ mod tests {
         let tool = AggregatedTool {
             server_name: "test-server".to_string(),
             original_name: "test-tool".to_string(),
-            name: "test-tool".to_string(),
+            name: "test_tool".to_string(), // flat strategy still uses snake_case for tool name
             title: None,
             description: None,
             input_schema: json!({}),
@@ -375,7 +375,7 @@ mod tests {
         };
 
         registry.register_tools("test-server", vec![tool]);
-        let resolved = registry.resolve_tool("test-tool");
+        let resolved = registry.resolve_tool("test_tool");
         assert_eq!(
             resolved,
             Some(("test-server".to_string(), "test-tool".to_string()))
@@ -426,12 +426,12 @@ mod tests {
         registry.register_resource_templates("test-server", vec![template]);
         let templates = registry.list_resource_templates();
         assert_eq!(templates.len(), 1);
-        assert_eq!(templates[0].uri_template, "test-server/res://{id}");
+        assert_eq!(templates[0].uri_template, "test_server__res:_{id}");
 
-        let resolved = registry.resolve_resource_template("test-server/res://{id}");
+        let resolved = registry.resolve_resource_template("test_server__res:_{id}");
         assert_eq!(
             resolved,
-            Some(("test-server".to_string(), "res://{id}".to_string()))
+            Some(("test_server".to_string(), "res:_{id}".to_string()))
         );
     }
 
@@ -501,9 +501,9 @@ mod tests {
         let tools = registry.list_tools();
         assert_eq!(tools.len(), 3);
 
-        assert!(registry.resolve_tool("server1/tool-a").is_some());
-        assert!(registry.resolve_tool("server2/tool-b").is_some());
-        assert!(registry.resolve_tool("server3/tool-c").is_some());
+        assert!(registry.resolve_tool("server1__tool_a").is_some());
+        assert!(registry.resolve_tool("server2__tool_b").is_some());
+        assert!(registry.resolve_tool("server3__tool_c").is_some());
     }
 
     #[test]
@@ -556,9 +556,9 @@ mod tests {
 
         // Check tools exist by looking at list
         let names: Vec<&str> = tools.iter().map(|t| t.name.as_str()).collect();
-        assert!(names.contains(&"server2/tool2"));
-        assert!(!names.contains(&"server1/tool1"));
-        assert!(names.contains(&"server1/new-tool"));
+        assert!(names.contains(&"server2__tool2"));
+        assert!(!names.contains(&"server1__tool1"));
+        assert!(names.contains(&"server1__new_tool"));
     }
 
     // ===================
@@ -571,7 +571,7 @@ mod tests {
         registry.register_tools("myserver", vec![make_tool("myserver", "mytool")]);
 
         let tools = registry.list_tools();
-        assert_eq!(tools[0].name, "myserver/mytool");
+        assert_eq!(tools[0].name, "myserver__mytool");
     }
 
     #[test]
@@ -588,7 +588,7 @@ mod tests {
         let registry = Registry::new(NamespaceStrategy::Flat);
         registry.register_tools("srv", vec![make_tool("srv", "my-tool")]);
 
-        let resolved = registry.resolve_tool("my-tool");
+        let resolved = registry.resolve_tool("my_tool");
         assert_eq!(resolved, Some(("srv".to_string(), "my-tool".to_string())));
     }
 
@@ -687,7 +687,7 @@ mod tests {
         let registry = Registry::new(NamespaceStrategy::Flat);
         registry.register_resource_templates("srv", vec![make_template("srv", "tpl://{id}")]);
 
-        let resolved = registry.resolve_resource_template("tpl://{id}");
+        let resolved = registry.resolve_resource_template("tpl:_{id}");
         assert_eq!(resolved, Some(("srv".to_string(), "tpl://{id}".to_string())));
     }
 
@@ -743,8 +743,8 @@ mod tests {
 
         // Check by looking at list
         let names: Vec<&str> = tools.iter().map(|t| t.name.as_str()).collect();
-        assert!(names.contains(&"srv2/t2"));
-        assert!(!names.contains(&"srv1/t1"));
+        assert!(names.contains(&"srv2__t2"));
+        assert!(!names.contains(&"srv1__t1"));
     }
 
     // ===================
@@ -755,29 +755,29 @@ mod tests {
     fn test_resolve_tool_with_prefix_parses_name() {
         // Prefix strategy parses and returns server/name without checking registry
         let registry = Registry::new(NamespaceStrategy::Prefix);
-        let resolved = registry.resolve_tool("unknown/tool");
+        let resolved = registry.resolve_tool("unknown__tool");
         assert_eq!(resolved, Some(("unknown".to_string(), "tool".to_string())));
     }
 
     #[test]
     fn test_resolve_resource_with_prefix_parses_uri() {
         let registry = Registry::new(NamespaceStrategy::Prefix);
-        let resolved = registry.resolve_resource("unknown/res://data");
-        assert_eq!(resolved, Some(("unknown".to_string(), "res://data".to_string())));
+        let resolved = registry.resolve_resource("unknown__res:_data");
+        assert_eq!(resolved, Some(("unknown".to_string(), "res:_data".to_string())));
     }
 
     #[test]
     fn test_resolve_prompt_with_prefix_parses_name() {
         let registry = Registry::new(NamespaceStrategy::Prefix);
-        let resolved = registry.resolve_prompt("unknown/prompt");
+        let resolved = registry.resolve_prompt("unknown__prompt");
         assert_eq!(resolved, Some(("unknown".to_string(), "prompt".to_string())));
     }
 
     #[test]
     fn test_resolve_template_with_prefix_parses_template() {
         let registry = Registry::new(NamespaceStrategy::Prefix);
-        let resolved = registry.resolve_resource_template("unknown/tpl://{id}");
-        assert_eq!(resolved, Some(("unknown".to_string(), "tpl://{id}".to_string())));
+        let resolved = registry.resolve_resource_template("unknown__tpl:_{id}");
+        assert_eq!(resolved, Some(("unknown".to_string(), "tpl:_{id}".to_string())));
     }
 
     #[test]
@@ -823,7 +823,7 @@ mod tests {
             handles.push(thread::spawn(move || {
                 for _ in 0..100 {
                     let _ = reg.list_tools();
-                    let _ = reg.resolve_tool("srv/tool");
+                    let _ = reg.resolve_tool("srv__tool");
                 }
             }));
         }
@@ -899,7 +899,8 @@ mod tests {
 
         let tools = registry.list_tools();
         assert_eq!(tools.len(), 1);
-        assert!(registry.resolve_tool("my-server_1/tool.name-v2").is_some());
+        // "my-server_1" -> "my_server_1", "tool.name-v2" -> "tool_name_v2"
+        assert!(registry.resolve_tool("my_server_1__tool_name_v2").is_some());
     }
 
     #[test]
@@ -909,6 +910,7 @@ mod tests {
 
         let tools = registry.list_tools();
         assert_eq!(tools.len(), 1);
-        assert!(registry.resolve_tool("сервер/инструмент").is_some());
+        // Unicode characters pass through as-is (no uppercase conversion needed)
+        assert!(registry.resolve_tool("сервер__инструмент").is_some());
     }
 }

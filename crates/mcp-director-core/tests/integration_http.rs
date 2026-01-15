@@ -159,7 +159,7 @@ async fn test_full_http_flow() {
         "id": 2,
         "method": "tools/call",
         "params": {
-            "name": "mock/hello",
+            "name": "mock__hello",
             "arguments": {}
         }
     });

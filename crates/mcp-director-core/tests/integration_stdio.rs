@@ -115,7 +115,7 @@ async fn test_full_stdio_flow() {
         .await
         .unwrap()
         .unwrap();
-    assert_eq!(resp["result"]["tools"][0]["name"], "mock/hello");
+    assert_eq!(resp["result"]["tools"][0]["name"], "mock__hello");
 
     // Simulate tools/call
     let req = json!({
@@ -123,7 +123,7 @@ async fn test_full_stdio_flow() {
         "id": 2,
         "method": "tools/call",
         "params": {
-            "name": "mock/hello",
+            "name": "mock__hello",
             "arguments": {}
         }
     });
@@ -150,7 +150,7 @@ async fn test_full_stdio_flow() {
         .unwrap();
     assert_eq!(
         resp["result"]["resources"][0]["uri"],
-        "mock/test://resource"
+        "mock__test:_resource"
     );
 
     // Simulate prompts/list
@@ -164,5 +164,5 @@ async fn test_full_stdio_flow() {
         .await
         .unwrap()
         .unwrap();
-    assert_eq!(resp["result"]["prompts"][0]["name"], "mock/test-prompt");
+    assert_eq!(resp["result"]["prompts"][0]["name"], "mock__test_prompt");
 }

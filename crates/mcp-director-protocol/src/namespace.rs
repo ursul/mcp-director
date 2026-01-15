@@ -11,33 +11,46 @@ pub enum NamespaceStrategy {
 /// Converts a string to snake_case.
 /// - Replaces spaces, hyphens, dots, and slashes with underscores
 /// - Converts camelCase and PascalCase to snake_case
+/// - Handles acronyms properly: "SQLApi" -> "sql_api", "HTTPResponse" -> "http_response"
 /// - Collapses multiple consecutive underscores into one
 /// - Removes leading/trailing underscores
 fn to_snake_case(s: &str) -> String {
     let mut result = String::with_capacity(s.len() + 10);
+    let chars: Vec<char> = s.chars().collect();
     let mut prev_was_underscore = true; // Start true to avoid leading underscore
+    let mut prev_was_upper = false;
 
-    for (i, c) in s.chars().enumerate() {
+    for (i, &c) in chars.iter().enumerate() {
         if c == ' ' || c == '-' || c == '.' || c == '/' {
             if !prev_was_underscore {
                 result.push('_');
                 prev_was_underscore = true;
             }
+            prev_was_upper = false;
         } else if c.is_uppercase() {
-            // Add underscore before uppercase if not at start and previous wasn't underscore
+            let next_is_lower = chars.get(i + 1).map(|nc| nc.is_lowercase()).unwrap_or(false);
+
+            // Add underscore before uppercase if:
+            // 1. Previous was lowercase (camelCase boundary: "getApi" -> "get_api")
+            // 2. Previous was uppercase AND next is lowercase (acronym end: "HTTPApi" -> "http_api")
             if !prev_was_underscore && i > 0 {
-                result.push('_');
+                if !prev_was_upper || next_is_lower {
+                    result.push('_');
+                }
             }
             result.push(c.to_ascii_lowercase());
             prev_was_underscore = false;
+            prev_was_upper = true;
         } else if c == '_' {
             if !prev_was_underscore {
                 result.push('_');
                 prev_was_underscore = true;
             }
+            prev_was_upper = false;
         } else {
             result.push(c);
             prev_was_underscore = false;
+            prev_was_upper = false;
         }
     }
 
@@ -99,7 +112,14 @@ mod tests {
         // CamelCase and PascalCase
         assert_eq!(to_snake_case("helloWorld"), "hello_world");
         assert_eq!(to_snake_case("HelloWorld"), "hello_world");
-        assert_eq!(to_snake_case("getHTTPResponse"), "get_h_t_t_p_response");
+
+        // Acronyms - consecutive uppercase letters stay together
+        assert_eq!(to_snake_case("getHTTPResponse"), "get_http_response");
+        assert_eq!(to_snake_case("SQLDatabase"), "sql_database");
+        assert_eq!(to_snake_case("parseJSON"), "parse_json");
+        assert_eq!(to_snake_case("SQL API"), "sql_api");
+        assert_eq!(to_snake_case("HTTPSConnection"), "https_connection");
+        assert_eq!(to_snake_case("XMLHTTPRequest"), "xmlhttp_request");
 
         // Multiple separators
         assert_eq!(to_snake_case("hello--world"), "hello_world");

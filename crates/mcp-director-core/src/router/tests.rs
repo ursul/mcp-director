@@ -134,7 +134,7 @@ async fn test_router_tools_list() {
         .await
         .unwrap()
         .unwrap();
-    assert_eq!(resp["result"]["tools"][0]["name"], "s1/t1");
+    assert_eq!(resp["result"]["tools"][0]["name"], "s1__t1");
 }
 
 #[tokio::test]
@@ -166,7 +166,7 @@ async fn test_router_tools_call() {
         "id": 1,
         "method": "tools/call",
         "params": {
-            "name": "s1/t1",
+            "name": "s1__t1",
             "arguments": {}
         }
     });
@@ -204,7 +204,7 @@ async fn test_router_tools_call_disabled() {
     pool.add_backend(backend);
 
     let mut config = mcp_director_config::schema::Config::default();
-    config.settings.disabled_tools = vec!["s1/t1".to_string()];
+    config.settings.disabled_tools = vec!["s1__t1".to_string()];
     router.reload_config(config).await.unwrap();
 
     let req = json!({
@@ -212,7 +212,7 @@ async fn test_router_tools_call_disabled() {
         "id": 1,
         "method": "tools/call",
         "params": {
-            "name": "s1/t1",
+            "name": "s1__t1",
             "arguments": {}
         }
     });
@@ -222,7 +222,7 @@ async fn test_router_tools_call_disabled() {
         .await
         .unwrap()
         .unwrap();
-    assert_eq!(resp["error"]["message"], "Tool disabled: s1/t1");
+    assert_eq!(resp["error"]["message"], "Tool disabled: s1__t1");
 }
 
 #[tokio::test]
@@ -268,7 +268,7 @@ async fn test_router_tools_call_profile_denied() {
         "id": 1,
         "method": "tools/call",
         "params": {
-            "name": "s1/t1",
+            "name": "s1__t1",
             "arguments": {}
         }
     });
@@ -435,7 +435,7 @@ async fn test_router_completion_complete_tool_not_allowed() {
         "restricted".to_string(),
         ProfileConfig {
             tools_whitelist: vec![],
-            tools_blacklist: vec!["s1/t1".to_string()],
+            tools_blacklist: vec!["s1__t1".to_string()],
             log_requests: false,
             rate_limit: None,
             time_restriction: None,
@@ -449,7 +449,7 @@ async fn test_router_completion_complete_tool_not_allowed() {
         "jsonrpc": "2.0",
         "id": 1,
         "method": "completion/complete",
-        "params": { "ref": { "name": "s1/t1" } }
+        "params": { "ref": { "name": "s1__t1" } }
     });
 
     let resp = router
@@ -507,7 +507,7 @@ async fn test_router_completion_complete_tool_backend_failure() {
         "jsonrpc": "2.0",
         "id": 1,
         "method": "completion/complete",
-        "params": { "ref": { "name": "s1/t1" } }
+        "params": { "ref": { "name": "s1__t1" } }
     });
 
     let err = router.handle_request(req, None, None).await.unwrap_err();
@@ -543,7 +543,7 @@ async fn test_router_task_requests() {
         "id": 1,
         "method": "tools/call",
         "params": {
-            "name": "s1/t1",
+            "name": "s1__t1",
             "arguments": {},
             "task": { "name": "task-1" }
         }
@@ -589,7 +589,7 @@ async fn test_router_request_tracker_cancelled() {
         "id": 1,
         "method": "tools/call",
         "params": {
-            "name": "s1/t1",
+            "name": "s1__t1",
             "arguments": {},
             "_meta": { "progressToken": "pt-1" }
         }
@@ -739,7 +739,7 @@ async fn test_router_tools_list_respects_allowed_servers() {
         .unwrap()
         .unwrap();
     assert_eq!(resp["result"]["tools"].as_array().unwrap().len(), 1);
-    assert_eq!(resp["result"]["tools"][0]["name"], "s1/t1");
+    assert_eq!(resp["result"]["tools"][0]["name"], "s1__t1");
 }
 
 // ===================
@@ -1579,7 +1579,7 @@ async fn test_handle_prompts_get_not_found() {
         "jsonrpc": "2.0",
         "id": 1,
         "method": "prompts/get",
-        "params": { "name": "unknown/prompt" }
+        "params": { "name": "unknown__prompt" }
     });
 
     // This returns an error because backend is not found
@@ -1630,7 +1630,7 @@ async fn test_handle_tools_call_not_found() {
         "jsonrpc": "2.0",
         "id": 1,
         "method": "tools/call",
-        "params": { "name": "unknown/tool", "arguments": {} }
+        "params": { "name": "unknown__tool", "arguments": {} }
     });
 
     // This returns an error because backend is not found
@@ -1704,7 +1704,7 @@ async fn test_handle_tools_call_with_profile_whitelist() {
     let profile = Arc::new(ClientProfile::new(
         "test".to_string(),
         ProfileConfig {
-            tools_whitelist: vec!["s1/*".to_string()],
+            tools_whitelist: vec!["s1__*".to_string()],
             tools_blacklist: vec![],
             log_requests: false,
             rate_limit: None,
@@ -1719,7 +1719,7 @@ async fn test_handle_tools_call_with_profile_whitelist() {
         "jsonrpc": "2.0",
         "id": 1,
         "method": "tools/call",
-        "params": { "name": "s1/allowed_tool", "arguments": {} }
+        "params": { "name": "s1__allowed_tool", "arguments": {} }
     });
 
     let resp = router.handle_request(req, Some(profile), None).await.unwrap().unwrap();
